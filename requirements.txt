@@ -1,0 +1,10 @@
+Python 3.13
+flask==3.1.3
+pandas==2.3.0
+numpy==2.3.1
+scikit-learn==1.7.0
+pymoo==0.6.1.6
+# Vector database for meaning search (optional: without it the explainer uses keyword search)
+chromadb>=1.0,<2.0
+# Reads PDF files for the explainer's knowledge folder
+pypdf>=4.0

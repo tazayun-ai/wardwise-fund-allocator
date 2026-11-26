@@ -1,0 +1,428 @@
+{
+  "name": "Ward Fund Allocator - complaints and daily digest",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-complaint",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7c1f5e0a-3b9d-4f6e-8a21-5d0c9b7e4a11"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "flask_url",
+              "value": "http://127.0.0.1:5000",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c1-node",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Flask address. Same computer as n8n: http://127.0.0.1:5000"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.flask_url }}/api/complaints",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Webhook').item.json.body) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "demo-key"
+            }
+          ]
+        }
+      },
+      "id": "n3",
+      "name": "Add complaint to allocator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "k1",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n4",
+      "name": "Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst a = r.added, p = r.plan, s = p.after;\nconst urgent = a.urgency >= 70;\nconst kind = a.type.replace(\"_\", \" \");\nconst funded = p.includes_new_problem\n  ? `The ${p.name} plan funds it.`\n  : `The ${p.name} plan (Rs ${p.budget_lakh} lakh) does not fund it yet.`;\nconst message = `${urgent ? \"URGENT: \" : \"\"}New ${kind} complaint in ${r.ward.name}. ` +\n  `Urgency ${a.urgency} (rank ${a.urgency_rank} of ${a.total_problems}). ${funded} ` +\n  `Plan now helps ${s.people_helped.toLocaleString(\"en-IN\")} people, unfairness ${s.unfairness}.` +\n  (a.estimated_fields.length ? ` Estimated: ${a.estimated_fields.join(\", \")}.` : \"\");\nreturn [{ json: { urgency: a.urgency, level: urgent ? \"urgent\" : \"normal\", funded: p.includes_new_problem, message } }];"
+      },
+      "id": "n5",
+      "name": "Build alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "n6",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "k2",
+              "leftValue": "={{ $json.urgency }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n7",
+      "name": "Urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n8",
+      "name": "Send alert (replace with Telegram or Gmail)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -20
+      ],
+      "notes": "Add a Telegram or Gmail node here. Message text is in {{ $json.message }}"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "n9",
+      "name": "Respond error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "d1",
+      "name": "Every morning 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2",
+              "name": "flask_url",
+              "value": "http://127.0.0.1:5000",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c2-node",
+      "name": "Config digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        400
+      ],
+      "notes": "Flask address. Same computer as n8n: http://127.0.0.1:5000"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.flask_url }}/api/optimize",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"budget\": 5000}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "d3",
+      "name": "Get today's plans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst p = r.plans[\"Balanced\"], s = p.summary;\nconst low = [...p.by_ward].sort((a, b) => a.coverage - b.coverage).slice(0, 3)\n  .map(w => `Ward ${w.ward_id} (${Math.round(w.coverage * 100)}%)`).join(\", \");\nconst message = `Daily plan digest (budget Rs ${r.budget / 100} lakh)\\n` +\n  `Balanced plan fixes ${s.problems_fixed} problems and helps ${s.people_helped.toLocaleString(\"en-IN\")} people. ` +\n  `Unfairness: ${s.unfairness}.\\nLeast-covered wards: ${low}.`;\nreturn [{ json: { message } }];"
+      },
+      "id": "d4",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d5",
+      "name": "Send digest (replace with Telegram or Gmail)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Add complaint to allocator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add complaint to allocator": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Build alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent?": {
+      "main": [
+        [
+          {
+            "node": "Send alert (replace with Telegram or Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Every morning 9am": {
+      "main": [
+        [
+          {
+            "node": "Config digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config digest": {
+      "main": [
+        [
+          {
+            "node": "Get today's plans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get today's plans": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Send digest (replace with Telegram or Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
