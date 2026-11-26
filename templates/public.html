@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a city problem</title>
+<style>
+  :root { color-scheme:dark; --bg:#0d0e12; --card:#15181f; --text:#f1f0ec; --muted:#a3a9ad; --line:#2c3039; --accent:#66d7c1; --soft:#182c30; --clay:#ee987d; --gold:#efc76f; --ok:#69d9c2; --err:#ffab91; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  .publicbar { border-bottom:1px solid var(--line); background:rgba(13,14,18,.96); }
+  .public-nav { max-width:1080px; min-height:62px; padding:10px 20px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .public-brand { display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; }
+  .brand-mark { width:34px; height:34px; display:grid; place-items:center; border:1px solid #34464a; border-radius:10px; color:var(--accent); background:#192228; }
+  .brand-mark svg { width:20px; height:20px; }
+  .brand-name { display:block; font-size:13px; font-weight:750; letter-spacing:-.02em; line-height:1.2; }
+  .brand-caption { display:block; margin-top:3px; color:var(--muted); font-size:9px; font-weight:650; letter-spacing:.11em; }
+  .staff-link { color:var(--accent); text-decoration:none; font-size:13px; font-weight:650; }
+  .staff-link:hover { text-decoration:underline; }
+  main { max-width:980px; margin:0 auto; padding:24px 20px 52px; }
+  .intro { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:205px;
+    padding:25px 32px; margin-bottom:20px; border:1px solid #34464a; border-radius:18px; color:var(--text);
+    background:linear-gradient(112deg,#171b22 0%,#151b21 58%,#132326 100%); box-shadow:0 12px 30px rgba(0,0,0,.24); }
+  .intro-copy { min-width:0; }
+  h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(30px,5vw,42px); font-weight:600; line-height:1.05; margin:0 0 9px; letter-spacing:-.03em; }
+  .lead { color:#b0b7ba; margin:0; max-width:510px; font-size:14px; }
+  .report-art { display:block; flex:none; width:270px; height:180px; object-fit:contain; }
+  .trust-note { display:flex; align-items:center; gap:7px; margin-top:10px; color:var(--ok); font-size:13px; font-weight:600; }
+  .trust-note::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px #1b3d3d; }
+  .form-column { width:100%; max-width:740px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:16px; box-shadow:0 7px 22px rgba(0,0,0,.2); }
+  h2 { font-size:16px; margin:0 0 14px; }
+  .q { font-weight:650; margin:20px 0 9px; font-size:14px; }
+  .q:first-of-type { margin-top:0; }
+  select { width:100%; padding:12px; font-size:15px; border:1px solid var(--line); border-radius:10px; background:#101318; color:var(--text); font-family:inherit; transition:border-color .15s,box-shadow .15s; }
+  .opts { display:grid; gap:8px; }
+  #types { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .opt { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--line); border-radius:11px; background:#191d26; cursor:pointer; transition:border-color .15s,background .15s,box-shadow .15s; }
+  .opt:hover { border-color:#416260; box-shadow:0 3px 14px rgba(0,0,0,.2); }
+  .opt.selected { border-color:var(--accent); background:#1a3335; box-shadow:inset 0 0 0 1px rgba(102,215,193,.14),0 0 14px rgba(76,207,181,.08); }
+  .opt input { accent-color:var(--accent); width:17px; height:17px; flex:none; margin:0; }
+  .type-opt { min-height:91px; padding:10px; gap:8px; }
+  .type-icon { display:block; width:68px; height:58px; flex:none; object-fit:contain; border-radius:7px; }
+  .opt-copy { display:grid; gap:2px; min-width:0; }
+  .opt-title { font-size:13px; font-weight:650; line-height:1.25; }
+  .opt-description { color:var(--muted); font-size:11px; line-height:1.25; }
+  button { width:100%; background:#238b7a; color:#f4fffb; border:1px solid #3aa99a; border-radius:10px; padding:14px; font-size:15px; font-weight:650; cursor:pointer; margin-top:18px; transition:background .15s,box-shadow .15s; }
+  button:hover:not(:disabled) { background:#2ba693; box-shadow:0 4px 16px rgba(69,208,184,.15); }
+  button:disabled { opacity:.5; cursor:default; }
+  .trap { position:absolute; left:-9999px; height:0; overflow:hidden; }
+  .msg { padding:12px; border-radius:10px; margin-top:14px; font-size:14px; }
+  .msg.err { background:#382523; color:var(--err); border:1px solid #614139; }
+  .done { text-align:center; }
+  .success-art { display:block; width:64px; height:64px; margin:0 auto 10px; }
+  .code { font-size:30px; font-weight:700; letter-spacing:2px; color:var(--accent); margin:8px 0; word-break:break-all; }
+  .hint { font-size:13px; color:var(--muted); }
+  .row { display:flex; gap:8px; } .row input { flex:1; min-width:0; padding:12px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#101318; color:var(--text); text-transform:uppercase; }
+  .row button { width:auto; margin:0; padding:12px 18px; }
+  .form-footer { margin:8px 0 0; color:var(--muted); font-size:12px; text-align:center; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (max-width:620px) {
+    .public-nav { min-height:58px; padding:9px 14px; }
+    main { padding:18px 14px 36px; }
+    .intro { min-height:0; gap:0; padding:21px 19px; flex-direction:column; align-items:stretch; }
+    .report-art { width:min(270px,100%); height:145px; margin:-2px auto -10px; }
+    .lead { font-size:13px; }
+    .form-column { max-width:520px; }
+    .card { padding:17px; }
+    #types { grid-template-columns:1fr; }
+    .type-opt { min-height:78px; }
+  }
+  @media (max-width:420px) {
+    .intro { padding:21px 18px; }
+    .brand-caption { font-size:8px; }
+    .opt { padding:11px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<div class="publicbar">
+  <nav class="public-nav" aria-label="Main navigation">
+    <a class="public-brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/>
+        </svg>
+      </span>
+      <span><span class="brand-name">Ward Fund Allocator</span><span class="brand-caption">PUBLIC WORKS PLANNING</span></span>
+    </a>
+    <a class="staff-link" href="/officer/login">Staff log in</a>
+  </nav>
+</div>
+<main>
+  <div class="intro">
+    <div class="intro-copy">
+      <h1>Report a city<br>problem</h1>
+      <p class="lead">Tell us what is broken in your area. It takes about a minute. No name or phone number is needed.</p>
+      <div class="trust-note">No account or personal details required</div>
+    </div>
+    <img class="report-art" src="{{ url_for('static', filename='night-neighborhood.jpg') }}" alt="" aria-hidden="true">
+  </div>
+  <div class="form-column">
+  <div class="card" id="formCard">
+    <form id="form" autocomplete="off" novalidate>
+      <div class="q">1. Which ward are you in?</div>
+      <select id="ward"><option value="">Loading...</option></select>
+
+      <div class="q">2. What is the problem?</div>
+      <div class="opts" id="types"></div>
+
+      <div class="q">3. How dangerous is it?</div>
+      <div class="opts" id="danger"></div>
+
+      <div class="q">4. How many people does it affect?</div>
+      <div class="opts" id="people"></div>
+
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input id="website" tabindex="-1" autocomplete="off"></label></div>
+      <div id="err" class="msg err" hidden></div>
+      <button type="submit" id="send">Send report</button>
+    </form>
+  </div>
+
+  <div class="card done" id="doneCard" hidden>
+    <svg class="success-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="29" fill="#182c30"/>
+      <circle cx="32" cy="32" r="22" fill="#214448"/>
+      <path d="m21 32 7 7 15-16" fill="none" stroke="#66d7c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2>Thank you. Your report was received.</h2>
+    <div class="hint">Your tracking code</div>
+    <div class="code" id="code"></div>
+    <div class="hint">Save this code. An officer will review your report. You can check its progress below.</div>
+    <button id="again">Report another problem</button>
+  </div>
+
+  <div class="card">
+    <h2>Check progress of a report</h2>
+    <div class="row"><input id="trackCode" placeholder="R-1A2B3C" maxlength="12"><button id="track">Check</button></div>
+    <div id="trackOut" class="msg" hidden></div>
+  </div>
+  <footer class="form-footer">Your report helps the local team understand where repairs are needed.</footer>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const ICONS = {{ url_for('static', filename='')|tojson }};
+const TYPES = [["pothole", "Pothole or damaged road", "Cracks, holes or broken surface"],
+               ["drain_blockage", "Blocked or overflowing drain", "Water not draining away"],
+               ["streetlight", "Street light not working", "Dark or flickering light"],
+               ["garbage_dump", "Garbage not collected", "Waste left uncollected"],
+               ["water_leak", "Water pipe leaking", "Leaking pipe or standing water"]];
+const DANGER = [["minor", "Just an inconvenience"], ["risky", "Could cause an accident or illness"], ["urgent", "Dangerous right now"]];
+const PEOPLE = [["small", "A few people"], ["medium", "Many people (a lane or small area)"], ["large", "A very large number (main road or whole area)"]];
+
+function radios(boxId, name, list) {
+  $(boxId).innerHTML = "";
+  list.forEach(([v, label, description]) => {
+    const l = document.createElement("label"); l.className = "opt" + (boxId === "types" ? " type-opt" : "");
+    const i = document.createElement("input"); i.type = "radio"; i.name = name; i.value = v;
+    i.addEventListener("change", () => syncRadioSelection(name));
+    if (boxId === "types") {
+      const art = document.createElement("img"); art.className = "type-icon";
+      art.src = ICONS + "icon-" + v + ".jpg"; art.alt = ""; art.setAttribute("aria-hidden", "true");
+      const copy = document.createElement("span"); copy.className = "opt-copy";
+      const title = document.createElement("span"); title.className = "opt-title"; title.textContent = label;
+      const detail = document.createElement("span"); detail.className = "opt-description"; detail.textContent = description;
+      copy.append(title, detail); l.append(i, art, copy);
+    } else {
+      const t = document.createElement("span"); t.textContent = label;
+      l.append(i, t);
+    }
+    $(boxId).appendChild(l);
+  });
+}
+function syncRadioSelection(name) {
+  document.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+    input.closest(".opt").classList.toggle("selected", input.checked);
+  });
+}
+const picked = name => { const x = document.querySelector(`input[name="${name}"]:checked`); return x ? x.value : ""; };
+function showErr(msg) { $("err").textContent = msg; $("err").hidden = !msg; }
+
+async function init() {
+  radios("types", "type", TYPES); radios("danger", "danger", DANGER); radios("people", "people", PEOPLE);
+  try {
+    const wards = await (await fetch("/api/public/wards")).json();
+    $("ward").innerHTML = '<option value="">Choose your ward</option>';
+    wards.forEach(w => { const o = document.createElement("option"); o.value = w.ward_id; o.textContent = w.name; $("ward").appendChild(o); });
+  } catch (e) { showErr("Could not load the page. Please refresh."); }
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault(); showErr("");
+  if (!$("ward").value) return showErr("Please choose your ward.");
+  if (!picked("type")) return showErr("Please choose what the problem is.");
+  if (!picked("danger")) return showErr("Please say how dangerous it is.");
+  if (!picked("people")) return showErr("Please say how many people it affects.");
+  $("send").disabled = true;
+  try {
+    const r = await fetch("/api/public/complaints", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ward_id: Number($("ward").value), type: picked("type"), danger_level: picked("danger"),
+                             people_level: picked("people"), website: $("website").value }) });
+    const j = await r.json();
+    if (!r.ok) return showErr(j.error || "Something went wrong. Please try again.");
+    $("code").textContent = j.code; $("formCard").hidden = true; $("doneCard").hidden = false; $("trackCode").value = j.code;
+  } catch (err) { showErr("Cannot reach the server. Please try again."); }
+  finally { $("send").disabled = false; }
+});
+
+$("again").onclick = () => { $("form").reset(); $("formCard").hidden = false; $("doneCard").hidden = true; window.scrollTo(0, 0); };
+$("form").addEventListener("reset", () => {
+  requestAnimationFrame(() => ["type", "danger", "people"].forEach(syncRadioSelection));
+});
+
+$("track").onclick = async () => {
+  const code = $("trackCode").value.trim(); if (!code) return;
+  const out = $("trackOut"); out.hidden = false; out.className = "msg"; out.textContent = "Checking...";
+  try {
+    const r = await fetch("/api/public/status/" + encodeURIComponent(code)); const j = await r.json();
+    if (!r.ok) { out.className = "msg err"; out.textContent = j.error || "Could not check."; return; }
+    out.textContent = j.message + "  (" + j.type.replace("_", " ") + ", " + j.ward + ")";
+  } catch (e) { out.className = "msg err"; out.textContent = "Cannot reach the server."; }
+};
+init();
+</script>
+</body>
+</html>

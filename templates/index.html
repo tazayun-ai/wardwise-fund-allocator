@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ward Fund Allocator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { color-scheme:dark; --bg:#0d0e12; --card:#15181f; --text:#f1f0ec; --muted:#a3a9ad; --line:#2c3039;
+          --accent:#66d7c1; --accent-soft:#182c30; --good:#69d9c2; --warn:#ffab91; --bar:#48bba5; --pov:#efc76f; }
+  * { box-sizing:border-box; }
+  body { min-height:100vh; margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+  .sitebar { position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line); background:rgba(13,14,18,.96); }
+  .site-nav { max-width:1200px; min-height:70px; padding:0 20px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .brand { display:flex; align-items:center; gap:11px; flex:none; color:var(--text); text-decoration:none; }
+  .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; color:var(--accent); background:#192228; border:1px solid #34464a; }
+  .brand-mark svg { width:23px; height:23px; }
+  .brand-name { display:block; font-size:14px; font-weight:750; letter-spacing:-.02em; }
+  .brand-caption { display:block; margin-top:1px; color:var(--muted); font-size:9px; font-weight:650; letter-spacing:.12em; }
+  .nav-links { display:flex; align-items:center; justify-content:flex-end; gap:5px; }
+  .nav-links a { color:var(--muted); text-decoration:none; font-size:13px; font-weight:550; padding:9px 11px; border-radius:9px; white-space:nowrap; transition:background .15s,color .15s; }
+  .nav-links a:hover { color:var(--text); background:#20252d; }
+  .nav-links .nav-primary { margin-left:6px; color:#10201f; background:var(--accent); font-weight:700; }
+  .nav-links .nav-primary:hover { color:#0d1d1b; background:#84e4d1; }
+  header { max-width:1200px; padding:24px 20px 10px; margin:0 auto; }
+  .hero { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:210px; padding:24px 30px;
+    overflow:hidden; border:1px solid #34464a; border-radius:18px; background:linear-gradient(112deg,#171b22 0%,#151b21 58%,#132326 100%); }
+  .hero-copy { position:relative; z-index:1; max-width:760px; }
+  .eyebrow { margin:0 0 10px; color:var(--accent); font-size:11px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+  .neighborhood-art { display:block; width:300px; height:205px; flex:none; object-fit:contain; }
+  h1 { margin:0; font-family:Georgia,"Times New Roman",serif; font-size:clamp(30px,4vw,44px); font-weight:600; line-height:1.08; letter-spacing:-.035em; }
+  .hero-description { max-width:650px; margin:12px 0 0; color:#b0b7ba; font-size:15px; line-height:1.55; }
+  .hero-meta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  #report { color:var(--muted); font-size:12px; }
+  .badge { display:inline-block; background:#38311f; color:#efcf7e; font-size:11px; padding:4px 10px; border:1px solid #625436; border-radius:99px; letter-spacing:.02em; }
+  main { max-width:1200px; margin:0 auto; padding:18px 20px 48px; display:grid; grid-template-columns:320px 1fr; gap:20px; align-items:start; }
+  @media (max-width:860px) {
+    main { grid-template-columns:1fr; }
+    .site-nav { flex-wrap:wrap; gap:4px; padding-top:10px; padding-bottom:6px; }
+    .brand { margin-right:auto; }
+    .nav-links { width:100%; overflow-x:auto; justify-content:flex-start; padding-bottom:4px; }
+  }
+  .section-heading { margin:2px 2px 12px; }
+  .section-heading .eyebrow { margin-bottom:5px; }
+  .section-heading h2 { margin:0; font-family:Georgia,"Times New Roman",serif; font-size:21px; font-weight:600; letter-spacing:-.02em; }
+  .section-heading p { margin:5px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px;
+    box-shadow:0 7px 22px rgba(0,0,0,.2); transition:border-color .2s ease,box-shadow .2s ease; }
+  .card:hover { border-color:#3d5b5c; box-shadow:0 9px 26px rgba(0,0,0,.26); }
+  .card h2 { margin:0 0 12px; font-size:15px; }
+  .illustrated-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .dashboard-art { display:block; width:76px; height:54px; flex:none; object-fit:cover; border-radius:8px; }
+  label { display:flex; justify-content:space-between; font-size:13px; margin-top:12px; }
+  label span:last-child { color:var(--accent); font-weight:600; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  button { background:var(--accent); color:#10201f; border:1px solid transparent; border-radius:8px; padding:9px 14px; font-size:14px; font-weight:650; cursor:pointer; transition:background .15s ease; }
+  button:hover:not(:disabled) { background:#84e4d1; }
+  button.secondary { background:var(--accent-soft); color:var(--accent); border-color:#30484a; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.4; }
+  #status { font-size:13px; color:var(--muted); }
+  #status.err { color:var(--warn); }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .tab { background:var(--accent-soft); color:var(--accent); border-radius:99px; padding:7px 14px; font-size:14px; cursor:pointer; border:0; }
+  .tab.on { background:var(--accent); color:#10201f; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:16px; }
+  .stat { background:#1b2029; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .stat b { display:block; font-size:20px; margin-top:2px; }
+  .stat small { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:8px 6px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  tr.pick { background:#182c30; }
+  tbody tr { cursor:pointer; }
+  td.best { color:var(--good); font-weight:700; }
+  .scroll { overflow-x:auto; }
+  .chartbox { position:relative; height:300px; padding:8px 4px 2px; border-radius:10px; background:#171c24; }
+  .stack > .card + .card { margin-top:16px; }
+  .item { border:1px solid var(--line); background:#191d26; border-radius:10px; padding:11px 13px; margin-top:10px; font-size:13px; }
+  .item b { font-size:14px; }
+  .item .acts { display:flex; gap:8px; margin-top:8px; }
+  .item button { padding:6px 12px; font-size:13px; }
+  .tag { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:99px; padding:1px 8px; font-size:11px; margin-left:6px; }
+  a { color:var(--accent); }
+  input[type=text] { flex:1; min-width:180px; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
+                     background:#101318; color:var(--text); font-size:14px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chip { background:var(--accent-soft); color:var(--accent); border:0; border-radius:99px; padding:5px 11px; font-size:12px; cursor:pointer; }
+  .answer { margin-top:14px; white-space:pre-wrap; line-height:1.55; font-size:14px; }
+  input[type=file] { max-width:100%; color:var(--muted); font-size:12px; }
+  input[type=file]::file-selector-button { margin-right:8px; padding:7px 10px; border:1px solid var(--line); border-radius:7px; background:var(--accent-soft); color:var(--accent); cursor:pointer; }
+  input:focus-visible, button:focus-visible { outline:2px solid #66d7c1; outline-offset:3px; }
+  .site-footer { border-top:1px solid var(--line); background:#101318; }
+  .footer-inner { max-width:1200px; padding:19px 20px 22px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .footer-brand { color:var(--text); font-size:12px; font-weight:700; }
+  .footer-note { color:var(--muted); font-size:11px; }
+  @media (max-width:600px) {
+    .site-nav { min-height:62px; padding:10px 14px 0; display:block; }
+    .brand { width:max-content; }
+    .nav-links { justify-content:flex-start; overflow-x:auto; padding:8px 0 10px; scrollbar-width:thin; }
+    .nav-links a { padding:8px 10px; font-size:12px; }
+    .nav-links .nav-primary { margin-left:0; }
+    header { padding:18px 14px 8px; }
+    .hero { min-height:0; padding:22px 19px; border-radius:15px; }
+    .hero { flex-direction:column; align-items:flex-start; }
+    .neighborhood-art { display:block; width:min(280px,100%); height:165px; align-self:center; margin-top:-8px; }
+    h1 { font-size:clamp(29px,8vw,38px); }
+    .hero-description { font-size:14px; }
+    main { padding:14px 14px 36px; gap:20px; }
+    .card { padding:15px; }
+    .footer-inner { align-items:flex-start; flex-direction:column; padding:16px 14px 20px; gap:6px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sitebar">
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="brand" href="#overview">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6M8 10h.01M16 10h.01"/>
+        </svg>
+      </span>
+      <span><span class="brand-name">Ward Fund Allocator</span><span class="brand-caption">PUBLIC WORKS PLANNING</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#inbox-section">Complaints</a>
+      <a href="#plan-overview">Allocation</a>
+      <a href="#planning-tools">Planning tools</a>
+      <a class="nav-primary" href="/">Report a problem</a>
+      <a href="/officer/logout">Log out</a>
+    </div>
+  </nav>
+</div>
+<header id="overview">
+  <div class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">WARD REPAIR PLANNING</div>
+      <h1>Better repairs.<br>Fairer wards.</h1>
+      <p class="hero-description">Explore how your budget can make a difference. Compare repair plans by urgency, people helped, and fairness across wards.</p>
+      <div class="hero-meta"><span class="badge">sample data</span><span id="report"></span></div>
+    </div>
+    <img class="neighborhood-art" src="{{ url_for('static', filename='night-neighborhood.jpg') }}" alt="" aria-hidden="true">
+  </div>
+</header>
+
+<main>
+  <div class="stack" id="planning-tools">
+    <div class="section-heading">
+      <div class="eyebrow">01 / PLAN</div>
+      <h2>Set your priorities</h2>
+      <p>Choose a budget and what matters most to your community.</p>
+    </div>
+    <div class="card" id="budget-section">
+      <h2 class="illustrated-title"><span>1. Budget</span><img class="dashboard-art" src="{{ url_for('static', filename='icon-budget.jpg') }}" alt="" aria-hidden="true"></h2>
+      <label><span>Money available</span><span id="budgetShow"></span></label>
+      <input type="range" id="budget" min="500" max="17000" step="100" value="5000">
+      <div class="hint" id="budgetHint"></div>
+    </div>
+
+    <div class="card" id="priorities-section">
+      <h2>2. What matters most?</h2>
+      <label><span>Danger of the problem</span><span id="w_danger_show"></span></label>
+      <input type="range" id="w_danger" min="0" max="100" value="40">
+      <label><span>People affected</span><span id="w_people_show"></span></label>
+      <input type="range" id="w_people" min="0" max="100" value="30">
+      <label><span>Days waiting</span><span id="w_waiting_show"></span></label>
+      <input type="range" id="w_waiting" min="0" max="100" value="20">
+      <label><span>Ward poverty</span><span id="w_poverty_show"></span></label>
+      <input type="range" id="w_poverty" min="0" max="100" value="10">
+      <div class="hint">These set how urgent each problem looks. They are rescaled to add up to 100%.</div>
+      <div class="row"><button id="runBtn">Find best plans</button><span id="status"></span></div>
+    </div>
+
+    <div class="card" id="data-tools">
+      <h2>3. Use another city's data</h2>
+      <div class="hint" style="margin-top:0">Upload a problems CSV. It is cleaned automatically.</div>
+      <div class="row"><input type="file" id="fileProblems" accept=".csv"></div>
+      <div class="row"><input type="file" id="fileWards" accept=".csv"></div>
+      <div class="hint">Second file (optional): wards CSV.</div>
+      <div class="row"><button class="secondary" id="uploadBtn">Upload and clean</button></div>
+    </div>
+    <div class="card" id="documents-section">
+      <h2>4. Documents the explainer can read</h2>
+      <div class="hint" style="margin-top:0">Upload a PDF, .md or .txt (bylaws, rules, guidelines). Long files are cut into chunks of 2000 characters, 200 repeated between chunks.</div>
+      <div class="row"><input type="file" id="kbFile" accept=".pdf,.md,.txt"></div>
+      <div class="row"><button class="secondary" id="kbUpload">Add document</button><span id="kbStatus" class="hint"></span></div>
+      <div id="kbList"></div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="section-heading">
+      <div class="eyebrow">02 / SERVICE OVERVIEW</div>
+      <h2>From reports to repairs</h2>
+      <p>Review incoming problems, compare possible plans, and understand who benefits.</p>
+    </div>
+    <div class="card" id="inbox-section">
+      <h2>Public complaints waiting <span class="tag" id="inboxCount">0</span></h2>
+      <div id="inbox"></div>
+      <div class="hint">Approve adds the complaint to the repair data and refreshes the plan. Reject closes it (duplicate or not valid).</div>
+    </div>
+
+    <div class="card" id="plan-overview">
+      <h2 class="illustrated-title"><span>Plan</span><img class="dashboard-art" src="{{ url_for('static', filename='icon-plan-results.jpg') }}" alt="" aria-hidden="true"></h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="stats" id="stats"></div>
+      <div class="hint" style="margin:0 0 4px">Unfairness = gap between the best-served and worst-served ward (0 means equal).</div>
+    </div>
+
+    <div class="card" id="ward-chart">
+      <h2 class="illustrated-title"><span>How much of each ward's urgent work gets fixed</span><img class="dashboard-art" src="{{ url_for('static', filename='icon-ward.jpg') }}" alt="" aria-hidden="true"></h2>
+      <div class="chartbox"><canvas id="chart"></canvas></div>
+      <div class="hint">Bars = share of the ward's urgent problems fixed. Line = ward poverty. A fair plan should not leave poor wards low.</div>
+    </div>
+
+    <div class="card" id="plan-comparison">
+      <h2>Compare the three plans</h2>
+      <div class="scroll"><table id="cmp"></table></div>
+      <div class="hint">Teal = best in that column. Click a row to open that plan.</div>
+    </div>
+
+    <div class="card" id="explain-plan">
+      <h2>Ask why</h2>
+      <div class="row" style="margin-top:0">
+        <input type="text" id="q" maxlength="300" placeholder="Why did Ward 7 get less?">
+        <button id="askBtn" type="button">Ask</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="answer" id="answer"></div>
+      <div class="hint" id="answerMeta"></div>
+    </div>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">Ward Fund Allocator</div>
+      <div class="footer-note">Helping teams make transparent, community-focused repair plans.</div>
+    </div>
+    <div class="footer-note">Made for thoughtful, community-focused repair planning.</div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const PLANS = ["Most people", "Fairest", "Balanced"];
+const KEYS = ["danger", "people", "waiting", "poverty"];
+let DATA = null, RESULT = null, current = "Balanced", chart = null, timer = null;
+
+function money(k) {            // k is in thousand rupees
+  return k >= 10000 ? "₹" + (k / 10000).toFixed(2) + " crore" : "₹" + (k / 100).toFixed(1) + " lakh";
+}
+function num(n) { return Number(n).toLocaleString("en-IN"); }
+async function parse(r) {          // a server crash returns a web page, not JSON: turn that into a readable message
+  try { return await r.json(); }
+  catch (e) { return { error: r.status === 413 ? "The file is too big (limit 25 MB)." : "Server error " + r.status + ". Look at the Flask window for details." }; }
+}
+function guard(r) { if (r.status === 401) { location = "/officer/login"; throw new Error("login needed"); } return r; }
+function setStatus(msg, isErr) { $("status").textContent = msg; $("status").className = isErr ? "err" : ""; }
+
+function weights() {
+  const raw = {}; let sum = 0;
+  KEYS.forEach(k => { raw[k] = Number($("w_" + k).value); sum += raw[k]; });
+  KEYS.forEach(k => { $("w_" + k + "_show").textContent = sum ? Math.round(raw[k] / sum * 100) + "%" : "0%"; });
+  return raw;
+}
+function showBudget() { $("budgetShow").textContent = money(Number($("budget").value)); }
+
+async function loadData() {
+  const r = guard(await fetch("/api/data"));
+  DATA = await r.json();
+  const total = DATA.total_cost_to_fix_all;
+  const b = $("budget");
+  b.max = total; b.min = Math.max(100, Math.round(total * 0.03 / 100) * 100);
+  b.value = Math.min(Math.max(Math.round(total * 0.3 / 100) * 100, b.min), total);
+  KEYS.forEach(k => { $("w_" + k).value = Math.round(DATA.default_weights[k] * 100); });
+  $("budgetHint").textContent = "Fixing everything would cost " + money(total) + ".";
+  const rep = DATA.report;
+  $("report").textContent = "Data: " + rep.wards + " wards, " + rep.problem_rows_out + " problems. Cleaning filled "
+    + rep.missing_cells_filled + " missing values and dropped " + rep.problem_rows_dropped + " unusable rows.";
+  showBudget(); weights();
+}
+
+async function run() {
+  $("runBtn").disabled = true; setStatus("Working...");
+  try {
+    const r = guard(await fetch("/api/optimize", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ budget: Number($("budget").value), weights: weights() })
+    }));
+    const j = await r.json();
+    if (!r.ok) { setStatus(j.error || "Something went wrong", true); return; }
+    RESULT = j; setStatus(j.plans_found + " good plans found");
+    render();
+  } catch (e) { setStatus("Cannot reach the server", true); }
+  finally { $("runBtn").disabled = false; }
+}
+function runSoon() { clearTimeout(timer); timer = setTimeout(run, 400); }
+
+function render() {
+  if (!RESULT) return;
+  $("tabs").innerHTML = "";
+  PLANS.forEach(p => {
+    const t = document.createElement("button");
+    t.className = "tab" + (p === current ? " on" : ""); t.textContent = p;
+    t.onclick = () => { current = p; render(); };
+    $("tabs").appendChild(t);
+  });
+  const s = RESULT.plans[current].summary;
+  const cards = [["Money used", money(s.cost)], ["Problems fixed", num(s.problems_fixed)],
+                 ["People helped", num(s.people_helped)], ["Danger removed", num(s.danger_removed)],
+                 ["Unfairness", s.unfairness.toFixed(2)]];
+  $("stats").innerHTML = cards.map(c => `<div class="stat"><small>${c[0]}</small><b>${c[1]}</b></div>`).join("");
+
+  const sums = PLANS.map(p => RESULT.plans[p].summary);
+  const best = { people: Math.max(...sums.map(x => x.people_helped)), danger: Math.max(...sums.map(x => x.danger_removed)),
+                 unfair: Math.min(...sums.map(x => x.unfairness)) };
+  let html = "<thead><tr><th>Plan</th><th>Cost</th><th>Fixed</th><th>People helped</th><th>Danger removed</th><th>Unfairness</th></tr></thead><tbody>";
+  PLANS.forEach(p => {
+    const x = RESULT.plans[p].summary;
+    html += `<tr class="${p === current ? "pick" : ""}" data-plan="${p}"><td>${p}</td><td>${money(x.cost)}</td><td>${x.problems_fixed}</td>`
+      + `<td class="${x.people_helped === best.people ? "best" : ""}">${num(x.people_helped)}</td>`
+      + `<td class="${x.danger_removed === best.danger ? "best" : ""}">${x.danger_removed}</td>`
+      + `<td class="${x.unfairness === best.unfair ? "best" : ""}">${x.unfairness.toFixed(2)}</td></tr>`;
+  });
+  $("cmp").innerHTML = html + "</tbody>";
+  $("cmp").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { current = tr.dataset.plan; render(); });
+  drawChart();
+  renderChips();
+}
+
+function drawChart() {
+  const rows = RESULT.plans[current].by_ward;
+  const poverty = {}; DATA.wards.forEach(w => poverty[w.ward_id] = w.poverty_level);
+  const names = {}; DATA.wards.forEach(w => names[w.ward_id] = w.name);
+  const labels = rows.map(r => names[r.ward_id] || ("Ward " + r.ward_id));
+  const styles = getComputedStyle(document.documentElement);
+  const muted = styles.getPropertyValue("--muted").trim();
+  const line = styles.getPropertyValue("--line").trim();
+  const text = styles.getPropertyValue("--text").trim();
+  const cfg = {
+    data: { labels, datasets: [
+      { type: "bar", label: "Share of urgent work fixed", data: rows.map(r => r.coverage),
+        backgroundColor: styles.getPropertyValue("--bar").trim(), borderRadius: 5, maxBarThickness: 32 },
+      { type: "line", label: "Ward poverty", data: rows.map(r => poverty[r.ward_id]),
+        borderColor: styles.getPropertyValue("--pov").trim(), backgroundColor: "transparent",
+        pointBackgroundColor: styles.getPropertyValue("--pov").trim(), pointRadius: 3, borderWidth: 2, tension: .25 } ] },
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 1, ticks: { color: muted, callback: v => Math.round(v * 100) + "%" },
+          grid: { color: line }, border: { display: false } },
+        x: { ticks: { color: muted, maxRotation: 60, autoSkip: false, font: { size: 10 } },
+          grid: { display: false }, border: { color: line } } },
+      plugins: {
+        legend: { position: "bottom", labels: { color: muted, usePointStyle: true, padding: 18 } },
+        tooltip: { backgroundColor: "#191d26", titleColor: text, bodyColor: text, borderColor: line, borderWidth: 1, padding: 10 }
+      } }
+  };
+  if (chart) chart.destroy();
+  chart = new Chart($("chart"), cfg);
+}
+
+async function upload() {
+  const pf = $("fileProblems").files[0], wf = $("fileWards").files[0];
+  if (!pf) { setStatus("Choose a problems CSV first", true); return; }
+  const fd = new FormData(); fd.append("problems", pf); if (wf) fd.append("wards", wf);
+  setStatus("Uploading...");
+  const r = guard(await fetch("/api/upload", { method: "POST", body: fd }));
+  const j = await r.json();
+  if (!r.ok) { setStatus(j.error || "Upload failed", true); return; }
+  document.querySelector(".badge").textContent = "your data";
+  await loadData(); await run();
+}
+
+
+function renderChips() {
+  const rows = RESULT.plans[current].by_ward;
+  const names = {}; DATA.wards.forEach(w => names[w.ward_id] = w.name);
+  const low = rows.reduce((a, b) => (b.coverage < a.coverage ? b : a));
+  const qs = ["Why did " + (names[low.ward_id] || "Ward " + low.ward_id) + " get the least?",
+              "Why is this plan called " + current + "?", "What does unfairness mean?"];
+  $("chips").innerHTML = "";
+  qs.forEach(t => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = t;
+                    b.onclick = () => { $("q").value = t; $("q").focus(); }; $("chips").appendChild(b); });
+}
+
+async function ask() {
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("askBtn").disabled = true; $("answer").textContent = "Thinking..."; $("answerMeta").textContent = "";
+  try {
+    const r = guard(await fetch("/api/explain", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, plan: current, budget: Number($("budget").value), weights: weights() })
+    }));
+    const j = await parse(r);
+    if (!r.ok) { $("answer").textContent = j.error || "Something went wrong"; return; }
+    $("answer").textContent = j.answer;
+    $("answerMeta").textContent = (j.mode === "ai" ? "Written by the AI model from these facts: " : "Shown straight from the data" + (j.ai_note ? " (" + j.ai_note + ")" : "") + ": ")
+      + j.sources.join(", ") + " | search: " + (j.retrieval === "hybrid" ? "meaning + keywords" : "keywords")
+      + ((j.citations && j.citations.length) ? " | documents: " + [...new Set(j.citations)].join("; ") : "");
+  } catch (e) { $("answer").textContent = "Cannot reach the server"; }
+  finally { $("askBtn").disabled = false; }
+}
+$("askBtn").onclick = ask;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+
+
+const TYPE_NAMES = { pothole: "Pothole", drain_blockage: "Blocked drain", streetlight: "Street light", garbage_dump: "Garbage", water_leak: "Water leak" };
+const DANGER_NAMES = { minor: "inconvenience", risky: "could cause accident", urgent: "dangerous now" };
+const PEOPLE_NAMES = { small: "few people", medium: "many people", large: "very many people" };
+
+async function loadInbox() {
+  try {
+    const r = guard(await fetch("/api/officer/inbox")); const j = await r.json();
+    $("inboxCount").textContent = j.counts.pending;
+    const box = $("inbox"); box.innerHTML = "";
+    if (!j.pending.length) { const p = document.createElement("div"); p.className = "hint"; p.textContent = "Nothing waiting."; box.appendChild(p); return; }
+    j.pending.forEach(i => {
+      const d = document.createElement("div"); d.className = "item";
+      const t = document.createElement("b"); t.textContent = (TYPE_NAMES[i.type] || i.type) + " in " + i.ward;
+      d.appendChild(t);
+      if (i.similar_waiting) { const s = document.createElement("span"); s.className = "tag"; s.textContent = i.similar_waiting + " similar waiting"; d.appendChild(s); }
+      const m = document.createElement("div"); m.className = "hint";
+      m.textContent = (DANGER_NAMES[i.danger_level] || i.danger_level) + " · affects " + (PEOPLE_NAMES[i.people_level] || i.people_level) + " · " + i.code;
+      d.appendChild(m);
+      if (i.text) { const x = document.createElement("div"); x.textContent = "\u201c" + i.text + "\u201d"; x.style.marginTop = "4px"; d.appendChild(x); }
+      const a = document.createElement("div"); a.className = "acts";
+      const ok = document.createElement("button"); ok.textContent = "Approve"; ok.onclick = () => decide(i.code, "approve", ok);
+      const no = document.createElement("button"); no.className = "secondary"; no.textContent = "Reject"; no.onclick = () => decide(i.code, "reject", no);
+      a.append(ok, no); d.appendChild(a); box.appendChild(d);
+    });
+  } catch (e) { /* login redirect or offline */ }
+}
+
+async function decide(code, action, btn) {
+  btn.disabled = true;
+  try {
+    const r = guard(await fetch("/api/officer/inbox/" + encodeURIComponent(code) + "/" + action, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ budget: Number($("budget").value) }) }));
+    const j = await r.json();
+    if (!r.ok) { setStatus(j.error || "Could not save", true); }
+    else if (action === "approve") { setStatus("Approved. Plan refreshed."); await loadData(); await run(); }
+  } catch (e) { setStatus("Cannot reach the server", true); }
+  await loadInbox();
+}
+
+
+async function loadKb() {
+  try {
+    const r = guard(await fetch("/api/officer/knowledge")); const j = await r.json(); drawKb(j);
+    if (j.index.running || (j.index.meaning_search && j.index.embedded < j.index.chunks)) setTimeout(loadKb, 3000);
+  } catch (e) { /* login redirect or offline */ }
+}
+function drawKb(j) {
+  const box = $("kbList"); box.innerHTML = "";
+  j.files.forEach(f => {
+    const d = document.createElement("div"); d.className = "item";
+    const t = document.createElement("b"); t.textContent = f.name; d.appendChild(t);
+    const m = document.createElement("div"); m.className = "hint";
+    m.textContent = f.readable ? (f.chunks + " chunks" + (f.pages ? ", " + f.pages + " pages" : "") + ", " + f.size_kb + " KB") : ("Not used: " + f.note);
+    d.appendChild(m);
+    if (f.readable && f.note) { const n = document.createElement("div"); n.className = "hint"; n.textContent = f.note; d.appendChild(n); }
+    const a = document.createElement("div"); a.className = "acts";
+    const del = document.createElement("button"); del.className = "secondary"; del.textContent = "Remove"; del.onclick = () => removeKb(f.name);
+    a.appendChild(del); d.appendChild(a); box.appendChild(d);
+  });
+  const i = j.index;
+  $("kbStatus").textContent = !i.meaning_search ? "Meaning search is off (keyword search only)."
+    : (i.chunks === 0 ? "" : (i.embedded >= i.chunks ? "Search index ready (" + i.chunks + " chunks)." : "Building search index: " + i.embedded + " of " + i.chunks + " chunks..."));
+}
+async function uploadKb() {
+  const f = $("kbFile").files[0]; if (!f) { $("kbStatus").textContent = "Choose a file first."; return; }
+  const fd = new FormData(); fd.append("file", f); $("kbStatus").textContent = "Uploading and reading...";
+  $("kbUpload").disabled = true;
+  try {
+    const r = guard(await fetch("/api/officer/knowledge", { method: "POST", body: fd })); const j = await parse(r);
+    if (!r.ok) { $("kbStatus").textContent = j.error || "Upload failed"; return; }
+    $("kbFile").value = ""; drawKb(j); setTimeout(loadKb, 1500);
+  } catch (e) { $("kbStatus").textContent = "Cannot reach the server. Is the Flask window (start_app.bat) still open?"; }
+  finally { $("kbUpload").disabled = false; }
+}
+async function removeKb(name) {
+  const r = guard(await fetch("/api/officer/knowledge/" + encodeURIComponent(name), { method: "DELETE" }));
+  if (r.ok) drawKb(await r.json());
+}
+$("kbUpload").onclick = uploadKb;
+
+KEYS.forEach(k => $("w_" + k).addEventListener("input", weights));
+KEYS.forEach(k => $("w_" + k).addEventListener("change", runSoon));
+$("budget").addEventListener("input", showBudget);
+$("budget").addEventListener("change", runSoon);
+$("runBtn").onclick = run;
+$("uploadBtn").onclick = upload;
+loadData().then(run);
+loadInbox(); setInterval(loadInbox, 30000); loadKb();
+</script>
+</body>
+</html>

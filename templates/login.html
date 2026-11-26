@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Officer login</title>
+<style>
+  :root { color-scheme:dark; --bg:#0d0e12; --card:#15181f; --text:#f1f0ec; --muted:#a3a9ad; --line:#2c3039; --accent:#66d7c1; --err:#ffab91; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; width:min(340px, 90vw); box-shadow:0 12px 30px rgba(0,0,0,.24); }
+  h1 { font-size:20px; margin:0 0 14px; }
+  input { width:100%; padding:12px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#101318; color:var(--text); }
+  button { width:100%; margin-top:12px; padding:12px; font-size:16px; border:1px solid #3aa99a; border-radius:10px; background:#238b7a; color:#f4fffb; cursor:pointer; }
+  button:hover { background:#2ba693; }
+  .err { color:var(--err); font-size:14px; margin-top:10px; }
+  a { color:var(--accent); font-size:13px; display:block; margin-top:14px; text-align:center; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+</style>
+</head>
+<body>
+  <form method="post">
+    <h1>Officer login</h1>
+    <input type="password" name="password" placeholder="Password" autofocus required>
+    <button type="submit">Log in</button>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <a href="/">Back to the public form</a>
+  </form>
+</body>
+</html>
