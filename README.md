@@ -72,6 +72,6 @@ Photo and location upload
 Repair scheduling with crew constraints
 Multilingual support
 
-## Authors
+Authors
 
-Tazayun Shakeel ([GitHub](https://github.com/tazayun-ai)) and Apeksha
+Tazayun Shakeel (https://github.com/tazayun-ai) and Apeksha
